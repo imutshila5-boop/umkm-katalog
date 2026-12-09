@@ -6,7 +6,7 @@ Checklist 5 ketentuan wajib:
 - [ ] 1. Vercel terhubung ke GitHub, push ke `main` = deploy produksi otomatis
 - [ ] 2. Bisa diakses publik di `*.vercel.app`
 - [ ] 3. Satu perubahan di branch terpisah → preview deployment → di-merge ke `main`
-- [ ] 4. Database Postgres (Neon) dari Vercel Marketplace terhubung, bisa tambah produk (di `/admin`) & tampil produk (di halaman toko)
+- [ ] 4. Database Postgres (Supabase) dari Vercel Marketplace terhubung, bisa tambah produk (di `/admin`) & tampil produk (di halaman toko)
 - [ ] 5. Kredensial hanya di environment variable Vercel, tidak ada di kode/GitHub
 
 > **Tips screenshot:** setiap screenshot wajib memperlihatkan **nama akun Vercel atau GitHub**.
@@ -44,20 +44,23 @@ git push -u origin main
 5. Setelah selesai, buka URL-nya. Halaman tampil tapi bagian Menu menunjukkan
    **"Menu belum bisa dimuat"** — ini **normal**, database belum dipasang.
 
-## Langkah 3 — Pasang database Neon dari Marketplace
+## Langkah 3 — Pasang database Supabase dari Marketplace
 
 1. Di project `roti-kue-shila`, buka tab **Storage** → **Create Database** (atau **Marketplace Database Providers**).
-2. Pilih **Neon** → **Continue**.
+2. Pilih **Supabase** → **Continue**.
 3. Isi:
    - Region: pilih **Singapore** (paling dekat dengan Indonesia)
    - Plan: **Free**
-   - Database name: `roti-kue-shila-db`
+   - Nama database/project: `roti-kue-shila-db`
 4. **Create** → saat diminta **Connect Project**, pilih project `roti-kue-shila`,
    centang environment **Production, Preview, Development** → **Connect**.
-5. Cek **Settings → Environment Variables**: sudah ada `DATABASE_URL` (dan beberapa variabel lain dari Neon).
+5. Cek **Settings → Environment Variables**: sudah ada `POSTGRES_URL`, `POSTGRES_URL_NON_POOLING`, `SUPABASE_URL`, dan beberapa variabel lain dari Supabase.
    Kamu tidak perlu mengetik kredensial apa pun.
 
-📸 **Screenshot A** — tab Storage yang menunjukkan database Neon terhubung ke project.
+> Kalau sebelumnya kamu sempat memasang **Neon** di project ini, lepaskan dulu (Storage → pilih database Neon → **Disconnect**),
+> karena aplikasi mendahulukan `DATABASE_URL` dari Neon. Cukup pakai satu database saja.
+
+📸 **Screenshot A** — tab Storage yang menunjukkan database Supabase terhubung ke project.
 📸 **Screenshot B** — halaman Settings → Environment Variables. **Nilainya harus tersamar** (tampil `••••`). Jangan klik ikon mata/"reveal".
 
 ## Langkah 4 — Redeploy supaya database terbaca
@@ -143,7 +146,7 @@ git push -u origin fitur-hapus-produk
 📸 **Screenshot E** — daftar Deployments yang memperlihatkan deployment **Preview** (branch `fitur-hapus-produk`) dan **Production**.
 📸 **Screenshot F** — halaman `/admin` di **URL preview** dengan tombol Hapus.
 
-> Catatan: kalau integrasi Neon membuat **database branch terpisah untuk Preview**, daftar produk di URL preview bisa kosong. Itu wajar (database preview terpisah dari produksi). Tambahkan 1–2 produk di preview untuk mencoba tombol Hapus.
+> Catatan: kalau integrasi database membuat **database branch terpisah untuk Preview**, daftar produk di URL preview bisa kosong. Itu wajar (database preview terpisah dari produksi). Tambahkan 1–2 produk di preview untuk mencoba tombol Hapus.
 
 ## Langkah 6 — Gabungkan ke main (produksi)
 
@@ -177,7 +180,9 @@ git pull
 |---|---|
 | Kenapa tidak ada `vercel.json`? | Vercel otomatis mengenali FastAPI dari `app/main.py` yang berisi `app = FastAPI()`. Dependensi dibaca dari `requirements.txt`. |
 | Aplikasi jalan di mana? | Sebagai **Vercel Function** (serverless). Vercel yang mengurus server, Python, scaling, HTTPS. |
-| Dari mana aplikasi tahu alamat database? | Dari environment variable `DATABASE_URL` yang dipasang otomatis oleh integrasi Neon. Kode hanya memanggil `os.getenv("DATABASE_URL")`. |
+| Dari mana aplikasi tahu alamat database? | Dari environment variable `POSTGRES_URL` yang dipasang otomatis oleh integrasi Supabase (kode juga menerima `DATABASE_URL` dari Neon). Kode hanya memanggil `os.getenv(...)`, tidak ada password di kode. |
+| Kenapa ada fungsi `clean_url()`? | Alamat dari Supabase memuat parameter `supa=base-pooler.x` yang ditolak library psycopg, jadi parameter itu dibuang sebelum koneksi. |
+| Kenapa tabel diberi Row Level Security (RLS)? | Supabase juga membuka API publik untuk setiap tabel. RLS tanpa policy menutup akses itu, sedangkan aplikasi tetap bisa membaca & menulis karena terhubung sebagai pemilik tabel. Data pesanan pelanggan (nama, HP, alamat) jadi tidak bisa diintip lewat API publik. |
 | Kenapa `.env` tidak ada di GitHub? | Tercantum di `.gitignore`. Kredensial hanya ada di Vercel (dan di laptop untuk development). |
 | Tabel dibuat di mana? | Otomatis oleh fungsi `init_db()` di `app/db.py`: tabel `products` (menu) dan `orders` (pesanan), memakai `CREATE TABLE IF NOT EXISTS`. |
 | Bagaimana pesanan sampai ke WhatsApp? | Form pemesanan mengirim data ke `POST /api/orders`. Server memvalidasi, **menghitung ulang total dari harga di database** (harga dari browser tidak dipercaya), menyimpan ke tabel `orders`, lalu membalas link `wa.me/6289637396581?text=...` berisi rincian pesanan. Browser membuka link itu sehingga pesan siap dikirim di WhatsApp. |
@@ -185,4 +190,4 @@ git pull
 | Apa yang dicek `/health`? | Menjalankan query `SELECT NOW()` dan `COUNT(*)` ke database. Kalau gagal, balas status **503** dan `"database": "disconnected"`. |
 | Kenapa setelah simpan produk ada redirect? | Pola **Post/Redirect/Get**: supaya refresh halaman tidak mengirim formulir dua kali. |
 | Foto disimpan di mana? | Di database Postgres (kolom `image` tipe `BYTEA`), karena penyimpanan file di server Vercel tidak permanen. Browser mengecilkan foto dulu sebelum dikirim supaya hemat kuota database. |
-| `prepare_threshold=None` untuk apa? | Neon memakai connection pooler; opsi ini mematikan *prepared statement* otomatis psycopg yang bisa bermasalah lewat pooler. |
+| `prepare_threshold=None` untuk apa? | Supabase (Supavisor) dan Neon memakai connection pooler; opsi ini mematikan *prepared statement* otomatis psycopg yang bisa bermasalah lewat pooler. |

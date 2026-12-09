@@ -3,7 +3,7 @@
 Tugas Individu Cloud Computing: Deploy Aplikasi Web di PaaS Vercel
 **Shila Rahmah — NIM 241011700108** · Sistem Informasi, Universitas Pamulang
 
-Website toko roti & kue (UMKM fiktif) dengan menu yang diambil dari database **Postgres (Neon) dari Vercel Marketplace**.
+Website toko roti & kue (UMKM fiktif) dengan menu yang diambil dari database **Postgres (Supabase) dari Vercel Marketplace**.
 Pelanggan memilih menu, mengisi form pemesanan, lalu pesanan **disimpan ke database** dan rinciannya
 **dikirim ke WhatsApp toko (0896-3739-6581)**. Pemilik toko menambah produk dan melihat pesanan di halaman `/admin`.
 
@@ -13,7 +13,7 @@ Pelanggan memilih menu, mengisi form pemesanan, lalu pesanan **disimpan ke datab
 |---|---|
 | Backend | Python 3 + FastAPI |
 | Tampilan | Jinja2 (HTML dirender di server) + CSS + JavaScript (keranjang, animasi) |
-| Database | Postgres — Neon, dipasang lewat Vercel Marketplace |
+| Database | Postgres — Supabase, dipasang lewat Vercel Marketplace |
 | Driver DB | psycopg 3 |
 | Hosting | Vercel (paket Hobby), deploy otomatis dari GitHub |
 
@@ -31,7 +31,7 @@ Pelanggan memilih menu, mengisi form pemesanan, lalu pesanan **disimpan ke datab
 umkm-katalog/
 ├── app/
 │   ├── main.py              # Route & logika (produk, pesanan, WhatsApp, /health)
-│   ├── db.py                # Koneksi Postgres (env DATABASE_URL) + tabel products & orders
+│   ├── db.py                # Koneksi Postgres (env POSTGRES_URL / DATABASE_URL) + tabel products & orders
 │   └── templates/
 │       ├── index.html       # Landing page toko
 │       └── admin.html       # Halaman kelola toko
@@ -60,7 +60,8 @@ Vercel mendeteksi FastAPI otomatis dari `app/main.py` (instance bernama `app`), 
 - **`products`**: `id, name, category, unit, price, description, image (BYTEA), image_type, created_at`
 - **`orders`**: `id, customer_name, phone, event_date, address, notes, items (JSONB), total, created_at`
 
-Tabel dibuat otomatis saat aplikasi pertama kali mengakses database (`CREATE TABLE IF NOT EXISTS`).
+Tabel dibuat otomatis saat aplikasi pertama kali mengakses database (`CREATE TABLE IF NOT EXISTS`),
+lalu diberi **Row Level Security** supaya tidak bisa diakses lewat API publik Supabase.
 
 ## Alur pesanan
 
@@ -80,8 +81,8 @@ dari isinya, bukan dari nama file.
 
 ## Keamanan kredensial
 
-- Connection string database **tidak ditulis di kode**. `app/db.py` hanya membaca `DATABASE_URL` dari environment variable.
-- Di Vercel, `DATABASE_URL` diisi otomatis oleh integrasi Neon (Settings → Environment Variables).
+- Connection string database **tidak ditulis di kode**. `app/db.py` hanya membaca `POSTGRES_URL` (Supabase) atau `DATABASE_URL` (Neon) dari environment variable.
+- Di Vercel, `POSTGRES_URL` diisi otomatis oleh integrasi Supabase (Settings → Environment Variables).
 - Nomor WhatsApp bisa diganti lewat environment variable `WHATSAPP_NUMBER` (opsional).
 - Di laptop, `DATABASE_URL` ditulis di file `.env` yang **diabaikan Git** (lihat `.gitignore`).
 - Pesan error di halaman publik tidak menampilkan detail koneksi; detailnya hanya muncul di log Vercel.
@@ -93,7 +94,7 @@ python -m venv venv
 venv\Scripts\activate            # Mac/Linux: source venv/bin/activate
 pip install -r requirements.txt
 copy .env.example .env           # Mac/Linux: cp .env.example .env
-# isi DATABASE_URL di .env dengan connection string dari dashboard Neon
+# isi DATABASE_URL di .env dengan connection string dari dashboard Supabase
 uvicorn app.main:app --reload
 ```
 

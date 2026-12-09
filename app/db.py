@@ -1,7 +1,7 @@
-"""Koneksi ke database Postgres (Neon dari Vercel Marketplace).
+"""Koneksi ke database Postgres (Supabase / Neon dari Vercel Marketplace).
 
 Kredensial TIDAK ditulis di kode. Alamat database dibaca dari environment variable:
-- Di Vercel  : DATABASE_URL diisi otomatis oleh integrasi Neon.
+- Di Vercel  : POSTGRES_URL diisi otomatis oleh integrasi Supabase (DATABASE_URL bila pakai Neon).
 - Di laptop  : DATABASE_URL ditulis di file .env (file ini tidak ikut ke GitHub).
 
 Tabel:
@@ -9,6 +9,7 @@ Tabel:
 - orders   : pesanan pelanggan dari form pemesanan
 """
 import os
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import psycopg
 from dotenv import load_dotenv
@@ -19,10 +20,23 @@ load_dotenv()  # baca file .env kalau ada (hanya berpengaruh di laptop)
 
 
 def get_database_url() -> str:
+    # DATABASE_URL  -> diisi integrasi Neon
+    # POSTGRES_URL  -> diisi integrasi Supabase
     url = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
     if not url:
-        raise RuntimeError("Environment variable DATABASE_URL belum diatur")
-    return url
+        raise RuntimeError("Environment variable DATABASE_URL / POSTGRES_URL belum diatur")
+    return clean_url(url)
+
+
+# Parameter tambahan dari integrasi (mis. Supabase menambahkan "supa=base-pooler.x",
+# Prisma memakai "pgbouncer=true") yang ditolak oleh psycopg -> dibuang.
+IGNORED_URL_PARAMS = {"supa", "pgbouncer"}
+
+
+def clean_url(url: str) -> str:
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k not in IGNORED_URL_PARAMS]
+    return urlunsplit(parts._replace(query=urlencode(query)))
 
 
 def get_connection() -> psycopg.Connection:
@@ -75,6 +89,10 @@ def init_db() -> None:
             )
             """
         )
+        # Row Level Security: menutup akses langsung lewat API publik Supabase (anon key).
+        # Aplikasi ini terhubung sebagai pemilik tabel, jadi tetap bisa membaca & menulis.
+        conn.execute("ALTER TABLE products ENABLE ROW LEVEL SECURITY")
+        conn.execute("ALTER TABLE orders ENABLE ROW LEVEL SECURITY")
     _table_ready = True
 
 
