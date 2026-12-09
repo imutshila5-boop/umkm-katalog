@@ -5,6 +5,8 @@ Halaman & endpoint:
 - POST /api/orders            Simpan pesanan ke database, balas link WhatsApp berisi rincian pesanan
 - GET  /admin                 Kelola toko: form tambah produk, daftar produk, pesanan masuk
 - POST /products              Simpan produk baru (dari form di /admin) ke database
+- POST /products/{id}/edit    Ubah produk
+- POST /products/{id}/delete  Hapus produk
 - GET  /products/{id}/image   Foto produk dari database
 - GET  /api/products          Daftar produk (JSON)
 - GET  /health                Cek aplikasi & koneksi database
@@ -201,7 +203,13 @@ def create_order(order: OrderIn):
 
 # ================================================================ Admin
 
-def render_admin(request: Request, error: str = "", form: dict | None = None, status_code: int = 200):
+def render_admin(
+    request: Request,
+    error: str = "",
+    form: dict | None = None,
+    status_code: int = 200,
+    edit_id: int | None = None,
+):
     db_error = ""
     products, orders = [], []
     try:
@@ -210,6 +218,21 @@ def render_admin(request: Request, error: str = "", form: dict | None = None, st
     except Exception as exc:
         print("DB error:", exc)
         db_error = "Database belum terhubung. Cek environment variable DATABASE_URL dan alamat /health."
+
+    # Mode edit: /admin?edit=<id> -> form diisi data produk tersebut
+    if edit_id is None:
+        q = request.query_params.get("edit", "")
+        edit_id = int(q) if q.isdigit() else None
+    edit_product = next((p for p in products if p["id"] == edit_id), None) if edit_id else None
+    if edit_product and form is None:
+        form = {
+            "name": edit_product["name"],
+            "price": str(edit_product["price"]),
+            "description": edit_product["description"] or "",
+            "category": edit_product["category"],
+            "unit": edit_product["unit"],
+        }
+
     return templates.TemplateResponse(
         request,
         "admin.html",
@@ -220,7 +243,10 @@ def render_admin(request: Request, error: str = "", form: dict | None = None, st
             "error": error,
             "db_error": db_error,
             "form": form or {},
+            "edit_product": edit_product,
             "saved": request.query_params.get("saved") == "1",
+            "updated": request.query_params.get("updated") == "1",
+            "deleted": request.query_params.get("deleted") == "1",
         },
         status_code=status_code,
     )
@@ -229,6 +255,39 @@ def render_admin(request: Request, error: str = "", form: dict | None = None, st
 @app.get("/admin")
 def admin(request: Request):
     return render_admin(request)
+
+
+def validate_product(name: str, price: str, description: str, category: str, unit: str, photo: UploadFile | None):
+    """Validasi isian form produk. Hasil: (pesan_error, data_bersih)."""
+    name = name.strip()
+    description = description.strip()
+    if not name:
+        return "Nama produk wajib diisi.", None
+    if len(name) > 120:
+        return "Nama produk maksimal 120 karakter.", None
+    if category not in CATEGORIES or unit not in UNITS:
+        return "Kategori atau satuan tidak valid.", None
+    try:
+        price_value = int(price.replace(".", "").strip())
+        if price_value < 0:
+            raise ValueError
+    except ValueError:
+        return "Harga harus berupa angka (contoh: 15000).", None
+
+    # Foto (opsional)
+    image_bytes, image_type = None, None
+    if photo is not None and photo.filename:
+        image_bytes = photo.file.read(MAX_IMAGE_BYTES + 1)
+        if len(image_bytes) > MAX_IMAGE_BYTES:
+            return "Ukuran foto maksimal 2 MB.", None
+        image_type = detect_image_type(image_bytes)
+        if image_type not in ALLOWED_IMAGE_TYPES:
+            return "Foto harus berformat JPG, PNG, atau WEBP.", None
+
+    return None, {
+        "name": name, "price": price_value, "description": description or None,
+        "category": category, "unit": unit, "image": image_bytes, "image_type": image_type,
+    }
 
 
 @app.post("/products")
@@ -242,41 +301,55 @@ def create_product(
     photo: UploadFile | None = File(None),
 ):
     form = {"name": name, "price": price, "description": description, "category": category, "unit": unit}
-    name = name.strip()
-    description = description.strip()
-
-    # Validasi sederhana
-    if not name:
-        return render_admin(request, "Nama produk wajib diisi.", form, 400)
-    if len(name) > 120:
-        return render_admin(request, "Nama produk maksimal 120 karakter.", form, 400)
-    if category not in CATEGORIES or unit not in UNITS:
-        return render_admin(request, "Kategori atau satuan tidak valid.", form, 400)
-    try:
-        price_value = int(price.replace(".", "").strip())
-        if price_value < 0:
-            raise ValueError
-    except ValueError:
-        return render_admin(request, "Harga harus berupa angka (contoh: 15000).", form, 400)
-
-    # Foto (opsional)
-    image_bytes, image_type = None, None
-    if photo is not None and photo.filename:
-        image_bytes = photo.file.read(MAX_IMAGE_BYTES + 1)
-        if len(image_bytes) > MAX_IMAGE_BYTES:
-            return render_admin(request, "Ukuran foto maksimal 2 MB.", form, 400)
-        image_type = detect_image_type(image_bytes)
-        if image_type not in ALLOWED_IMAGE_TYPES:
-            return render_admin(request, "Foto harus berformat JPG, PNG, atau WEBP.", form, 400)
+    error, data = validate_product(name, price, description, category, unit, photo)
+    if error:
+        return render_admin(request, error, form, 400)
 
     try:
-        db.add_product(name, price_value, description or None, image_bytes, image_type, category, unit)
+        db.add_product(data["name"], data["price"], data["description"], data["image"], data["image_type"],
+                       data["category"], data["unit"])
     except Exception as exc:
         print("DB error:", exc)
         return render_admin(request, "Gagal menyimpan ke database. Coba lagi beberapa saat.", form, 500)
 
     # Pola Post/Redirect/Get: supaya refresh halaman tidak mengirim ulang formulir
     return RedirectResponse("/admin?saved=1", status_code=303)
+
+
+@app.post("/products/{product_id}/edit")
+def edit_product(
+    request: Request,
+    product_id: int,
+    name: str = Form(""),
+    price: str = Form(""),
+    description: str = Form(""),
+    category: str = Form(CATEGORIES[0]),
+    unit: str = Form(UNITS[0]),
+    photo: UploadFile | None = File(None),
+    remove_photo: str = Form(""),
+):
+    form = {"name": name, "price": price, "description": description, "category": category, "unit": unit}
+    error, data = validate_product(name, price, description, category, unit, photo)
+    if error:
+        return render_admin(request, error, form, 400, edit_id=product_id)
+
+    try:
+        found = db.update_product(product_id, **data, remove_image=remove_photo == "1")
+    except Exception as exc:
+        print("DB error:", exc)
+        return render_admin(request, "Gagal menyimpan perubahan. Coba lagi beberapa saat.", form, 500, edit_id=product_id)
+    if not found:
+        return RedirectResponse("/admin", status_code=303)
+    return RedirectResponse("/admin?updated=1", status_code=303)
+
+
+@app.post("/products/{product_id}/delete")
+def delete_product(product_id: int):
+    try:
+        db.delete_product(product_id)
+    except Exception as exc:
+        print("DB error:", exc)
+    return RedirectResponse("/admin?deleted=1", status_code=303)
 
 
 def detect_image_type(data: bytes) -> str | None:
@@ -309,7 +382,7 @@ def api_products():
     products = db.list_products()
     for p in products:
         p["created_at"] = p["created_at"].isoformat()
-        p["image_url"] = f"/products/{p['id']}/image" if p["has_image"] else None
+        p["image_url"] = f"/products/{p['id']}/image?v={p['v']}" if p["has_image"] else None
     return products
 
 

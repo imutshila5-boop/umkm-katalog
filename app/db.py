@@ -73,6 +73,7 @@ def init_db() -> None:
         conn.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS image_type VARCHAR(30)")
         conn.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(40) NOT NULL DEFAULT 'Roti'")
         conn.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS unit VARCHAR(30) NOT NULL DEFAULT 'per pcs'")
+        conn.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()")
 
         conn.execute(
             """
@@ -98,7 +99,11 @@ def init_db() -> None:
 
 # ---------------------------------------------------------------- produk
 
-PRODUCT_COLUMNS = "id, name, category, unit, price, description, created_at, (image IS NOT NULL) AS has_image"
+# v = versi data (berubah setiap produk diedit) -> dipakai di URL foto supaya cache browser ikut diperbarui
+PRODUCT_COLUMNS = (
+    "id, name, category, unit, price, description, created_at, (image IS NOT NULL) AS has_image, "
+    "CAST(EXTRACT(EPOCH FROM updated_at) AS BIGINT) AS v"
+)
 
 
 def list_products() -> list[dict]:
@@ -131,6 +136,40 @@ def add_product(
             "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id, name, price",
             (name, price, description, image, image_type, category, unit),
         ).fetchone()
+
+
+def update_product(
+    product_id: int,
+    name: str,
+    price: int,
+    description: str | None,
+    category: str,
+    unit: str,
+    image: bytes | None = None,
+    image_type: str | None = None,
+    remove_image: bool = False,
+) -> bool:
+    """Ubah produk. Foto: diganti kalau ada foto baru, dihapus kalau remove_image, selain itu tetap."""
+    init_db()
+    with get_connection() as conn:
+        if image is not None:
+            sql, extra = ", image = %s, image_type = %s", [image, image_type]
+        elif remove_image:
+            sql, extra = ", image = NULL, image_type = NULL", []
+        else:
+            sql, extra = "", []
+        row = conn.execute(
+            f"UPDATE products SET name = %s, price = %s, description = %s, category = %s, unit = %s, updated_at = NOW(){sql} "
+            "WHERE id = %s RETURNING id",
+            [name, price, description, category, unit, *extra, product_id],
+        ).fetchone()
+    return row is not None
+
+
+def delete_product(product_id: int) -> None:
+    init_db()
+    with get_connection() as conn:
+        conn.execute("DELETE FROM products WHERE id = %s", (product_id,))
 
 
 def get_product_image(product_id: int) -> dict | None:
