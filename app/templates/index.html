@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ store_name }} | Roti & Kue Rumahan</title>
+  <meta name="description" content="Pesan roti dan kue rumahan dari {{ store_name }}. Fresh dari oven, diantar sesuai jadwal.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #fbf3e9;
+      --cream-2: #f4e6d2;
+      --paper: #fffaf3;
+      --white: #ffffff;
+      --brown: #3b2a20;
+      --muted: #6b5546;
+      --line: #ead9c3;
+      --maroon: #9e3b2c;
+      --maroon-dark: #7e2c20;
+      --mustard: #e8a317;
+      --mustard-soft: #f8e2b0;
+      --green: #2f7a43;
+      --serif: "Playfair Display", Georgia, serif;
+      --sans: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --shadow: 0 1px 2px rgba(70, 35, 15, .05), 0 18px 40px -22px rgba(70, 35, 15, .35);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body { margin: 0; font-family: var(--sans); color: var(--brown); background: var(--cream); line-height: 1.6; overflow-x: hidden; }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    .container { width: min(1180px, 100% - 40px); margin: 0 auto; }
+    .serif { font-family: var(--serif); }
+
+    /* ---------- Tombol ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 48px; padding: 0 26px; border-radius: 999px; border: 2px solid var(--maroon);
+      background: var(--maroon); color: #fff; font-weight: 600; font-size: 15px;
+      transition: transform .2s, background .2s, box-shadow .2s, color .2s;
+    }
+    .btn:hover { background: var(--maroon-dark); border-color: var(--maroon-dark); transform: translateY(-2px); box-shadow: 0 12px 24px -12px rgba(158, 59, 44, .8); }
+    .btn:active { transform: translateY(0) scale(.98); }
+    .btn.outline { background: transparent; color: var(--maroon); }
+    .btn.outline:hover { background: var(--maroon); color: #fff; }
+    .btn.mustard { background: var(--mustard); border-color: var(--mustard); color: var(--brown); }
+    .btn.mustard:hover { background: #d4920c; border-color: #d4920c; }
+    .btn.small { min-height: 42px; padding: 0 20px; font-size: 14px; }
+
+    /* ---------- Navbar ---------- */
+    .nav { position: sticky; top: 0; z-index: 50; background: rgba(251, 243, 233, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); transition: box-shadow .3s; }
+    .nav.scrolled { box-shadow: 0 10px 30px -20px rgba(70, 35, 15, .5); }
+    .nav .container { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 78px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand .logo { width: 50px; height: 50px; border-radius: 50%; background: var(--maroon); display: grid; place-items: center; transition: transform .4s; }
+    .brand:hover .logo { transform: rotate(-12deg) scale(1.05); }
+    .brand b { font-family: var(--serif); font-size: 26px; letter-spacing: -.01em; }
+    .nav-links { display: flex; align-items: center; gap: 30px; }
+    .nav-links a:not(.btn) { font-weight: 500; position: relative; padding: 6px 0; }
+    .nav-links a:not(.btn)::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--maroon); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+    .nav-links a:not(.btn):hover::after, .nav-links a.active::after { transform: scaleX(1); }
+    .cart-count { display: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--mustard); color: var(--brown); font-size: 12px; font-weight: 700; place-items: center; }
+    .cart-count.show { display: inline-grid; }
+    .cart-count.bump { animation: bump .45s; }
+    @keyframes bump { 30% { transform: scale(1.45); } 60% { transform: scale(.9); } }
+    .menu-toggle { display: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--white); place-items: center; }
+    @media (max-width: 980px) {
+      .menu-toggle { display: grid; }
+      .nav-links { position: absolute; top: 78px; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 20px 20px; background: var(--cream); border-bottom: 1px solid var(--line); transform: translateY(-12px); opacity: 0; pointer-events: none; transition: all .25s; }
+      .nav-links.open { transform: none; opacity: 1; pointer-events: auto; }
+      .nav-links a:not(.btn) { padding: 12px 0; border-bottom: 1px solid var(--line); }
+      .nav-links .btn { margin-top: 14px; }
+      .brand b { font-size: 22px; }
+    }
+
+    /* ---------- Hero ---------- */
+    .hero { padding: 72px 0 90px; }
+    .hero .container { display: grid; grid-template-columns: 1.05fr 1fr; gap: 60px; align-items: center; }
+    .pill { display: inline-block; padding: 8px 20px; border-radius: 999px; background: var(--mustard-soft); color: #7a5300; font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+    .hero h1 { font-family: var(--serif); font-weight: 800; font-size: clamp(42px, 6vw, 76px); line-height: 1.04; margin: 22px 0 22px; letter-spacing: -.02em; }
+    .hero h1 em { font-style: normal; color: var(--maroon); }
+    .hero p { font-size: 19px; color: var(--muted); max-width: 520px; margin: 0 0 34px; }
+    .hero .actions { display: flex; flex-wrap: wrap; gap: 16px; }
+    .hero-visual { position: relative; }
+    .hero-card { position: relative; border-radius: 36px; overflow: hidden; aspect-ratio: 1 / 1; background: #6b3a24; box-shadow: var(--shadow); }
+    .hero-card .grid { position: absolute; inset: 0; display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; }
+    .hero-card .grid img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s; }
+    .hero-card .grid img:first-child { grid-row: span 2; }
+    .hero-card .grid.one { grid-template-columns: 1fr; }
+    .hero-card .grid.two { grid-template-rows: 1fr; }
+    .hero-card .grid.two img:first-child { grid-row: auto; }
+    .hero-card:hover .grid img { transform: scale(1.05); }
+    .hero-card svg.illus { width: 100%; height: 100%; }
+    .float-badge { position: absolute; left: -28px; bottom: 44px; display: flex; align-items: center; gap: 14px; background: var(--white); padding: 16px 22px 16px 16px; border-radius: 20px; box-shadow: var(--shadow); animation: float 5s ease-in-out infinite; }
+    .float-badge .ico { width: 52px; height: 52px; border-radius: 50%; background: var(--mustard); display: grid; place-items: center; }
+    .float-badge b { display: block; font-size: 17px; }
+    .float-badge span { font-size: 14px; color: var(--muted); }
+    .float-badge.top { left: auto; right: -22px; top: 36px; bottom: auto; animation-delay: -2.5s; }
+    .float-badge.top .ico { background: var(--maroon); }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    @media (max-width: 900px) {
+      .hero { padding: 40px 0 60px; }
+      .hero .container { grid-template-columns: 1fr; gap: 44px; }
+      .float-badge { left: 12px; bottom: 16px; }
+      .float-badge.top { right: 12px; top: 16px; }
+    }
+
+    /* ---------- Section umum ---------- */
+    section.block { padding: 96px 0; }
+    .eyebrow { font-size: 14px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--maroon); margin: 0 0 12px; }
+    .section-head { text-align: center; max-width: 720px; margin: 0 auto 44px; }
+    .section-head h2, .h2 { font-family: var(--serif); font-weight: 800; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.12; margin: 0 0 14px; letter-spacing: -.01em; }
+    .section-head p { color: var(--muted); font-size: 18px; margin: 0; }
+    .bg-white { background: var(--white); }
+    .bg-cream2 { background: var(--cream-2); }
+
+    /* ---------- Menu ---------- */
+    .filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 18px; }
+    .filter { min-height: 46px; padding: 0 24px; border-radius: 999px; border: 2px solid var(--line); background: var(--white); font-weight: 600; color: var(--brown); transition: all .2s; }
+    .filter:hover { border-color: var(--maroon); color: var(--maroon); }
+    .filter.active { background: var(--maroon); border-color: var(--maroon); color: #fff; }
+    .menu-count { text-align: center; color: var(--muted); font-size: 15px; margin: 0 0 34px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; }
+    @media (max-width: 980px) { .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .menu-grid { grid-template-columns: 1fr; } }
+    .card { background: var(--paper); border-radius: 26px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; transition: transform .3s, box-shadow .3s, opacity .3s; }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 30px 50px -28px rgba(70, 35, 15, .55); }
+    .card.hide { display: none; }
+    .card.appear { animation: cardIn .45s both; }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+    .card .thumb { aspect-ratio: 16 / 7; overflow: hidden; background: var(--cream-2); }
+    .card .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
+    .card:hover .thumb img { transform: scale(1.07); }
+    .card .thumb .ph { width: 100%; height: 100%; display: grid; place-items: center; background: linear-gradient(135deg, #f6e3c8, #edd0ab); }
+    .card .body { padding: 26px 26px 26px; display: flex; flex-direction: column; flex: 1; }
+    .card .cat { font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--maroon); margin: 0 0 8px; }
+    .card h3 { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.2; margin: 0 0 10px; }
+    .card .desc { color: var(--muted); font-size: 15.5px; margin: 0 0 22px; flex: 1; }
+    .card .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .card .price { font-size: 24px; font-weight: 700; }
+    .add-btn.added { background: var(--green); border-color: var(--green); }
+    .empty-menu { text-align: center; padding: 60px 20px; background: var(--paper); border-radius: 26px; color: var(--muted); }
+    .empty-menu b { display: block; font-family: var(--serif); font-size: 26px; color: var(--brown); margin: 14px 0 6px; }
+    .alert-err { background: #fdeeee; color: #9d2b2b; border-radius: 16px; padding: 14px 18px; text-align: center; }
+
+    /* ---------- Form pemesanan ---------- */
+    .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; max-width: 1040px; margin: 0 auto; }
+    @media (max-width: 900px) { .order-grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--white); border-radius: 30px; padding: 40px; box-shadow: var(--shadow); }
+    @media (max-width: 600px) { .panel { padding: 26px 22px; } }
+    .panel h3 { font-family: var(--serif); font-size: 28px; margin: 0 0 18px; }
+    .field { margin-bottom: 18px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 8px; }
+    .field input, .field textarea { width: 100%; font: inherit; font-size: 16px; color: var(--brown); padding: 13px 16px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--cream); transition: border-color .2s, box-shadow .2s, background .2s; }
+    .field textarea { min-height: 104px; resize: vertical; }
+    .field input:focus, .field textarea:focus { outline: none; border-color: var(--maroon); background: #fff; box-shadow: 0 0 0 4px rgba(158, 59, 44, .12); }
+    .field input.invalid, .field textarea.invalid { border-color: #c84b4b; }
+    .summary { position: sticky; top: 100px; }
+    .cart-empty { background: var(--cream); border-radius: 18px; padding: 26px; text-align: center; color: var(--muted); font-size: 15px; }
+    .cart-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+    .cart-item { display: flex; align-items: center; gap: 12px; background: var(--cream); border-radius: 16px; padding: 12px 14px; animation: cardIn .3s; }
+    .cart-item .info { flex: 1; min-width: 0; }
+    .cart-item b { display: block; font-size: 15px; line-height: 1.3; }
+    .cart-item small { color: var(--muted); font-size: 13px; }
+    .stepper { display: flex; align-items: center; gap: 4px; background: var(--white); border-radius: 999px; padding: 3px; }
+    .stepper button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--cream-2); color: var(--brown); font-weight: 700; display: grid; place-items: center; transition: background .2s; }
+    .stepper button:hover { background: var(--maroon); color: #fff; }
+    .stepper span { min-width: 28px; text-align: center; font-weight: 700; }
+    .remove { width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; }
+    .remove:hover { background: #fdeeee; color: #b33a3a; }
+    .total-row { display: flex; justify-content: space-between; align-items: baseline; margin: 28px 0 6px; padding-top: 20px; border-top: 1px dashed var(--line); }
+    .total-row span { font-weight: 600; }
+    .total-row b { font-family: var(--serif); font-size: 34px; color: var(--maroon); }
+    .note { font-size: 13.5px; color: var(--muted); margin: 0 0 20px; }
+    .send-btn { width: 100%; min-height: 56px; }
+    .send-btn:disabled { background: #e6d6c0; border-color: #e6d6c0; color: #8a7462; cursor: not-allowed; transform: none; box-shadow: none; }
+    .send-btn .spin { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+    .send-btn.loading .spin { display: inline-block; }
+    .send-btn.loading .ico-send { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hint { font-size: 13px; color: var(--muted); text-align: center; margin: 12px 0 0; min-height: 20px; }
+    .hint.err { color: #b33a3a; font-weight: 600; }
+
+    /* ---------- Cara pesan ---------- */
+    .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; }
+    @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+    .step .num { width: 56px; height: 56px; border-radius: 50%; background: var(--maroon); color: #fff; font-family: var(--serif); font-size: 22px; font-weight: 700; display: grid; place-items: center; margin-bottom: 18px; transition: transform .3s; }
+    .step:hover .num { transform: scale(1.1) rotate(-8deg); }
+    .step h3 { font-family: var(--serif); font-size: 24px; margin: 0 0 8px; }
+    .step p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+    /* ---------- Keunggulan ---------- */
+    .features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; }
+    @media (max-width: 900px) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .features { grid-template-columns: 1fr; } }
+    .feature { background: var(--cream); border-radius: 24px; padding: 32px 30px; transition: transform .3s, box-shadow .3s; }
+    .feature:hover { transform: translateY(-6px); box-shadow: var(--shadow); }
+    .feature .ico { width: 60px; height: 60px; border-radius: 16px; background: var(--mustard-soft); display: grid; place-items: center; margin-bottom: 22px; transition: transform .3s; }
+    .feature:hover .ico { transform: rotate(-8deg) scale(1.08); }
+    .feature h3 { font-family: var(--serif); font-size: 24px; margin: 0 0 8px; }
+    .feature p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+    /* ---------- Tentang ---------- */
+    .about .container { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+    @media (max-width: 900px) { .about .container { grid-template-columns: 1fr; gap: 36px; } }
+    .about-visual { border-radius: 30px; overflow: hidden; aspect-ratio: 6 / 5; background: #f0dcc0; box-shadow: var(--shadow); }
+    .about-visual svg { width: 100%; height: 100%; }
+    .about p { color: var(--muted); font-size: 17.5px; margin: 0 0 18px; }
+    .link-arrow { display: inline-flex; align-items: center; gap: 6px; color: var(--maroon); font-weight: 600; font-size: 17px; }
+    .link-arrow:hover span { transform: translateX(5px); }
+    .link-arrow span { transition: transform .2s; }
+
+    /* ---------- Kontak ---------- */
+    .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; max-width: 1040px; margin: 0 auto; }
+    @media (max-width: 900px) { .contact-grid { grid-template-columns: 1fr; } }
+    .contact-card { background: var(--cream); border-radius: 30px; padding: 48px 44px; }
+    .contact-card h2 { font-family: var(--serif); font-size: 40px; margin: 0 0 26px; line-height: 1.15; }
+    .contact-card dl { margin: 0; display: grid; gap: 18px; }
+    .contact-card dt { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .contact-card dd { margin: 2px 0 0; font-size: 17px; }
+    .contact-card dd a:hover { color: var(--maroon); text-decoration: underline; }
+    .cta-card { background: var(--maroon); color: #fff; border-radius: 30px; padding: 48px 44px; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; }
+    .cta-card::before, .cta-card::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.06); }
+    .cta-card::before { width: 320px; height: 320px; right: -110px; top: -120px; animation: float 8s ease-in-out infinite; }
+    .cta-card::after { width: 200px; height: 200px; right: 60px; bottom: -120px; animation: float 6s ease-in-out infinite reverse; }
+    .cta-card h2 { font-family: var(--serif); font-size: 40px; line-height: 1.15; margin: 0 0 16px; position: relative; }
+    .cta-card p { font-size: 17px; margin: 0 0 26px; opacity: .92; position: relative; }
+    .cta-card .btn { align-self: flex-start; position: relative; }
+
+    /* ---------- Footer ---------- */
+    footer { background: #3b2a20; color: #e9dccd; padding: 44px 0; }
+    footer .container { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
+    footer .brand b { color: #fff; font-size: 22px; }
+    footer .brand .logo { width: 42px; height: 42px; }
+    footer small { display: block; font-size: 14px; line-height: 1.7; }
+    footer strong { color: #fff; }
+    footer a.admin { color: var(--mustard); font-weight: 600; }
+    footer a.admin:hover { text-decoration: underline; }
+
+    /* ---------- Toast & modal ---------- */
+    .toast { position: fixed; left: 50%; bottom: 26px; z-index: 80; transform: translate(-50%, 160%); display: flex; align-items: center; gap: 10px; background: #2b2019; color: #fff; padding: 13px 20px; border-radius: 16px; font-size: 15px; font-weight: 500; box-shadow: 0 20px 40px -14px rgba(0,0,0,.5); transition: transform .45s cubic-bezier(.2,.9,.3,1.25); }
+    .toast.show { transform: translate(-50%, 0); }
+    .toast .ok { width: 24px; height: 24px; border-radius: 50%; background: var(--green); display: grid; place-items: center; }
+    .modal { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; padding: 20px; background: rgba(40, 25, 15, .55); backdrop-filter: blur(4px); }
+    .modal.open { display: grid; animation: fade .25s; }
+    @keyframes fade { from { opacity: 0; } }
+    .modal-box { background: var(--white); border-radius: 28px; padding: 40px 34px; max-width: 420px; width: 100%; text-align: center; animation: pop .4s cubic-bezier(.2,.9,.3,1.3); }
+    @keyframes pop { from { transform: scale(.85); opacity: 0; } }
+    .modal-box .check { width: 76px; height: 76px; border-radius: 50%; background: #e7f6ec; display: grid; place-items: center; margin: 0 auto 18px; }
+    .modal-box .check svg path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .6s .25s forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    .modal-box h3 { font-family: var(--serif); font-size: 28px; margin: 0 0 8px; }
+    .modal-box p { color: var(--muted); margin: 0 0 24px; }
+    .modal-box .btn { width: 100%; }
+    .modal-box .close { margin-top: 10px; background: none; border: 0; color: var(--muted); font-size: 14px; text-decoration: underline; }
+
+    /* ---------- Animasi muncul saat di-scroll ---------- */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+    .reveal.in { opacity: 1; transform: none; }
+    .reveal.d1 { transition-delay: .1s; } .reveal.d2 { transition-delay: .2s; } .reveal.d3 { transition-delay: .3s; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<nav class="nav" id="nav">
+  <div class="container">
+    <a href="#beranda" class="brand" aria-label="{{ store_name }}">
+      <span class="logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5a5.5 5.5 0 0 1 4-8.2 5 5 0 0 1 8 0 5.5 5.5 0 0 1 4 8.2"/><path d="M5 12.5h14l-1.3 7.5H6.3z"/><path d="M10 15.5v2M14 15.5v2"/></svg>
+      </span>
+      <b>{{ store_name }}</b>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Buka menu navigasi" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="#beranda">Beranda</a>
+      <a href="#menu">Menu</a>
+      <a href="#cara-pesan">Cara Pesan</a>
+      <a href="#keunggulan">Keunggulan</a>
+      <a href="#tentang">Tentang</a>
+      <a href="#kontak">Kontak</a>
+      <a href="#pesan" class="btn small">Pesan Sekarang <span class="cart-count" id="navCount">0</span></a>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="beranda">
+  <div class="container">
+    <div>
+      <span class="pill reveal">Roti &amp; Kue Rumahan</span>
+      <h1 class="reveal d1">Fresh dari oven, <em>manis</em> untuk setiap momen.</h1>
+      <p class="reveal d2">Dari roti sarapan, kue basah untuk arisan, sampai snack box rapat kantor, semua kami panggang dengan bahan pilihan dan antar tepat waktu.</p>
+      <div class="actions reveal d3">
+        <a href="#menu" class="btn">Lihat Menu</a>
+        <a href="#pesan" class="btn outline">Pesan Sekarang</a>
+      </div>
+    </div>
+
+    <div class="hero-visual reveal d2">
+      <div class="hero-card">
+        {% if hero_photos %}
+        <div class="grid {% if hero_photos|length == 1 %}one{% elif hero_photos|length == 2 %}two{% endif %}">
+          {% for p in hero_photos %}<img src="/products/{{ p.id }}/image" alt="{{ p.name }}">{% endfor %}
+        </div>
+        {% else %}
+        <svg class="illus" viewBox="0 0 400 400" role="img" aria-label="Ilustrasi roti dan kue">
+          <rect width="400" height="400" fill="#7a4128"/>
+          <circle cx="330" cy="70" r="120" fill="#8a4c30"/>
+          <ellipse cx="200" cy="312" rx="170" ry="40" fill="#5e301c"/>
+          <ellipse cx="200" cy="300" rx="160" ry="34" fill="#f3e6d3"/>
+          <!-- kue tart -->
+          <rect x="70" y="190" width="140" height="100" rx="16" fill="#f7d9b6"/>
+          <rect x="70" y="190" width="140" height="34" rx="16" fill="#fff4e6"/>
+          <path d="M70 222c12 10 22 10 35 0s23-10 35 0 23 10 35 0 23-10 35 0" stroke="#fff4e6" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <rect x="70" y="246" width="140" height="8" fill="#d9825b"/>
+          <circle cx="105" cy="182" r="11" fill="#c8342f"/><circle cx="140" cy="178" r="11" fill="#c8342f"/><circle cx="175" cy="182" r="11" fill="#c8342f"/>
+          <path d="M140 167c2-7 7-10 12-10" stroke="#3d7a3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- roti -->
+          <path d="M210 286c0-44 34-70 80-70s80 26 80 70z" fill="#c9773d"/>
+          <path d="M226 284c4-36 30-56 64-56s60 20 64 56" fill="#dc9452"/>
+          <path d="M262 236c-4 12-4 24 0 36M290 230c-4 14-4 30 0 44M318 236c-4 12-4 24 0 36" stroke="#a85a26" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <!-- croissant -->
+          <path d="M150 300c10-26 40-36 60-26 20-10 50 0 60 26-26-6-44-4-60 4-16-8-34-10-60-4z" fill="#e8a74f"/>
+          <path d="M184 290c4-8 10-12 14-14M226 290c-4-8-10-12-14-14" stroke="#b8732b" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <!-- uap -->
+          <path d="M268 200c-8-10 8-16 0-28M296 196c-8-10 8-16 0-28" stroke="#f8e2b0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>
+        </svg>
+        {% endif %}
+      </div>
+      <div class="float-badge top">
+        <span class="ico">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2 3 6 4 6 9a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3 2 0-2-1-3 0-5z"/></svg>
+        </span>
+        <div><b>Fresh setiap hari</b><span>Dipanggang pagi hari</span></div>
+      </div>
+      <div class="float-badge">
+        <span class="ico">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3b2a20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+        <div><b>Pesan H-1</b><span>Antar sesuai jadwal</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= MENU ================= -->
+<section class="block bg-white" id="menu">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Menu Kami</p>
+      <h2>Pilihan roti &amp; kue untuk semua momen</h2>
+      <p>Harga dapat disesuaikan dengan jumlah pesanan.</p>
+    </div>
+
+    {% if db_error %}
+      <p class="alert-err">{{ db_error }}</p>
+    {% elif not products %}
+      <div class="empty-menu reveal">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#9e3b2c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5a5.5 5.5 0 0 1 4-8.2 5 5 0 0 1 8 0 5.5 5.5 0 0 1 4 8.2"/><path d="M5 12.5h14l-1.3 7.5H6.3z"/></svg>
+        <b>Menu segera hadir</b>
+        Produk sedang disiapkan. Silakan kembali lagi nanti.
+      </div>
+    {% else %}
+      <div class="filters reveal" role="tablist" aria-label="Kategori menu">
+        <button class="filter active" data-filter="all" role="tab" aria-selected="true">Semua</button>
+        {% for c in menu_categories %}<button class="filter" data-filter="{{ c }}" role="tab" aria-selected="false">{{ c }}</button>{% endfor %}
+      </div>
+      <p class="menu-count">Menampilkan <span id="menuCount">{{ products|length }}</span> menu</p>
+
+      <div class="menu-grid" id="menuGrid">
+        {% for p in products %}
+        <article class="card reveal" data-category="{{ p.category }}">
+          <div class="thumb">
+            {% if p.has_image %}
+            <img src="/products/{{ p.id }}/image" alt="{{ p.name }}" loading="lazy">
+            {% else %}
+            <div class="ph"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#9e3b2c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5a5.5 5.5 0 0 1 4-8.2 5 5 0 0 1 8 0 5.5 5.5 0 0 1 4 8.2"/><path d="M5 12.5h14l-1.3 7.5H6.3z"/></svg></div>
+            {% endif %}
+          </div>
+          <div class="body">
+            <p class="cat">{{ p.category }} · {{ p.unit }}</p>
+            <h3>{{ p.name }}</h3>
+            <p class="desc">{{ p.description or "" }}</p>
+            <div class="foot">
+              <span class="price">{{ p.price|rupiah }}</span>
+              <button class="btn small add-btn" data-id="{{ p.id }}">Tambah</button>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ================= FORM PEMESANAN ================= -->
+<section class="block bg-cream2" id="pesan">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Form Pemesanan</p>
+      <h2>Rincian pesanan Anda</h2>
+      <p>Pilih menu di atas, isi data pemesan, lalu kirim pesanan. Rincian pesanan akan terkirim ke WhatsApp kami untuk dikonfirmasi.</p>
+    </div>
+
+    <div class="order-grid">
+      <form class="panel reveal" id="orderForm" novalidate>
+        <h3>Data pemesan</h3>
+        <div class="field">
+          <label for="oName">Nama pemesan</label>
+          <input id="oName" name="name" maxlength="120" placeholder="Nama lengkap" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="oPhone">Nomor HP / WhatsApp</label>
+          <input id="oPhone" name="phone" inputmode="tel" placeholder="Contoh: 0812 3456 7890" autocomplete="tel" required>
+        </div>
+        <div class="field">
+          <label for="oDate">Tanggal acara</label>
+          <input id="oDate" name="event_date" type="date" min="{{ min_date }}" required>
+        </div>
+        <div class="field">
+          <label for="oAddress">Alamat antar</label>
+          <textarea id="oAddress" name="address" maxlength="500" placeholder="Alamat lengkap dan patokan" required></textarea>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="oNotes">Catatan (opsional)</label>
+          <input id="oNotes" name="notes" maxlength="500" placeholder="Misalnya: tulisan di kue, jam antar 10.00">
+        </div>
+      </form>
+
+      <aside class="panel summary reveal d1" aria-live="polite">
+        <h3>Ringkasan pesanan</h3>
+        <div class="cart-empty" id="cartEmpty">Belum ada menu dipilih. Tekan "Tambah" pada menu di atas.</div>
+        <ul class="cart-list" id="cartList"></ul>
+        <div class="total-row"><span>Total</span><b id="cartTotal">Rp0</b></div>
+        <p class="note">Biaya antar dikonfirmasi lewat WhatsApp.</p>
+        <button class="btn send-btn" id="sendBtn" type="button" disabled>
+          <span class="spin"></span>
+          <svg class="ico-send" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+          <span class="label">Kirim Pesanan</span>
+        </button>
+        <p class="hint" id="hint"></p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CARA PESAN ================= -->
+<section class="block" id="cara-pesan">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Cara Pesan</p>
+      <h2>Pesan semudah empat langkah</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><div class="num">1</div><h3>Pilih menu</h3><p>Tekan "Tambah" pada roti atau kue yang diinginkan, lalu atur jumlahnya.</p></div>
+      <div class="step reveal d1"><div class="num">2</div><h3>Isi data</h3><p>Lengkapi nama, nomor HP, tanggal acara, dan alamat antar.</p></div>
+      <div class="step reveal d2"><div class="num">3</div><h3>Kirim pesanan</h3><p>Pesanan tercatat di sistem kami dan rinciannya terkirim ke WhatsApp toko.</p></div>
+      <div class="step reveal d3"><div class="num">4</div><h3>Pesanan diantar</h3><p>Setelah dikonfirmasi, roti dan kue diantar fresh sesuai jadwal.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= KEUNGGULAN ================= -->
+<section class="block bg-white" id="keunggulan">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Kenapa {{ store_name }}</p>
+      <h2>Dipanggang dengan perhatian, diantar dengan janji</h2>
+    </div>
+    <div class="features">
+      <div class="feature reveal">
+        <div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7a5300" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2 3 6 4 6 9a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3 2 0-2-1-3 0-5z"/></svg></div>
+        <h3>Fresh dari Oven</h3><p>Dipanggang di hari pengiriman supaya roti tetap lembut dan harum.</p>
+      </div>
+      <div class="feature reveal d1">
+        <div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7a5300" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3>Bahan Pilihan</h3><p>Mentega, telur, dan tepung berkualitas, tanpa pengawet tambahan.</p>
+      </div>
+      <div class="feature reveal d2">
+        <div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7a5300" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3>Tepat Waktu</h3><p>Pesanan diantar sesuai jam yang disepakati untuk acara Anda.</p>
+      </div>
+      <div class="feature reveal d3">
+        <div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7a5300" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg></div>
+        <h3>Harga Bersahabat</h3><p>Harga jelas tanpa biaya tersembunyi, cocok untuk berbagai acara.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TENTANG ================= -->
+<section class="block about" id="tentang">
+  <div class="container">
+    <div class="about-visual reveal">
+      <svg viewBox="0 0 600 500" role="img" aria-label="Ilustrasi dapur roti rumahan">
+        <rect width="600" height="500" fill="#f0dcc0"/>
+        <rect y="330" width="600" height="170" fill="#b9774a"/>
+        <rect y="330" width="600" height="18" fill="#a2643a"/>
+        <rect x="60" y="70" width="150" height="160" rx="12" fill="#fff6ea" stroke="#d8b892" stroke-width="8"/>
+        <path d="M135 70v160M60 150h150" stroke="#d8b892" stroke-width="8"/>
+        <path d="M300 60v90M330 60v110M360 60v80" stroke="#8f5a36" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="300" cy="160" r="16" fill="none" stroke="#8f5a36" stroke-width="5"/>
+        <rect x="318" y="170" width="24" height="32" rx="6" fill="#8f5a36"/>
+        <path d="M352 140h16v20a8 8 0 0 1-16 0z" fill="#8f5a36"/>
+        <rect x="400" y="120" width="150" height="210" rx="18" fill="#5d4637"/>
+        <rect x="418" y="150" width="114" height="86" rx="10" fill="#e9a04f"/>
+        <rect x="418" y="150" width="114" height="86" rx="10" fill="none" stroke="#3d2c22" stroke-width="6"/>
+        <path d="M432 206c8-14 20-20 34-20s26 6 34 20z" fill="#c9773d"/>
+        <circle cx="440" cy="270" r="9" fill="#e8a317"/><circle cx="475" cy="270" r="9" fill="#e8a317"/><circle cx="510" cy="270" r="9" fill="#e8a317"/>
+        <ellipse cx="190" cy="318" rx="110" ry="16" fill="#8f5a36" opacity=".35"/>
+        <path d="M100 316c0-40 40-66 90-66s90 26 90 66z" fill="#c9773d"/>
+        <path d="M150 260c-5 14-5 34 0 50M190 254c-5 18-5 40 0 58M230 260c-5 14-5 34 0 50" stroke="#a85a26" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M330 320c10-26 40-36 60-26 20-10 50 0 60 26-26-6-44-4-60 4-16-8-34-10-60-4z" fill="#e8a74f"/>
+        <path d="M150 230c-10-14 10-22 0-38M190 222c-10-14 10-22 0-38M230 230c-10-14 10-22 0-38" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>
+      </svg>
+    </div>
+    <div>
+      <p class="eyebrow reveal">Tentang Kami</p>
+      <h2 class="h2 reveal d1">Berawal dari dapur rumah</h2>
+      <p class="reveal d1">{{ store_name }} adalah usaha roti dan kue rumahan yang menyajikan roti sarapan, kue basah, kue kering, cake, dan snack box untuk kantor, arisan, dan acara keluarga.</p>
+      <p class="reveal d2">Kami percaya kue yang enak dimulai dari bahan yang baik, proses yang bersih, dan layanan yang menepati janji.</p>
+      <a href="#pesan" class="link-arrow reveal d3">Mulai pesan <span>→</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= KONTAK ================= -->
+<section class="block bg-white" id="kontak">
+  <div class="container">
+    <div class="contact-grid">
+      <div class="contact-card reveal">
+        <p class="eyebrow">Kontak</p>
+        <h2>Hubungi {{ store_name }}</h2>
+        <dl>
+          <div><dt>Alamat</dt><dd>{{ store_address }}</dd></div>
+          <div><dt>Jam buka</dt><dd>{{ store_hours }}</dd></div>
+          <div><dt>WhatsApp</dt><dd><a href="https://wa.me/{{ wa_number }}" target="_blank" rel="noopener">{{ wa_display }}</a></dd></div>
+          <div><dt>Email</dt><dd><a href="mailto:{{ store_email }}">{{ store_email }}</a></dd></div>
+        </dl>
+      </div>
+      <div class="cta-card reveal d1">
+        <h2>Siap memesan untuk acara Anda?</h2>
+        <p>Pilih menu, isi tanggal dan alamat antar. Kami balas dengan konfirmasi lewat WhatsApp.</p>
+        <a href="#pesan" class="btn mustard">Pesan Sekarang</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="container">
+    <a href="#beranda" class="brand">
+      <span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5a5.5 5.5 0 0 1 4-8.2 5 5 0 0 1 8 0 5.5 5.5 0 0 1 4 8.2"/><path d="M5 12.5h14l-1.3 7.5H6.3z"/></svg></span>
+      <b>{{ store_name }}</b>
+    </a>
+    <small>
+      Dibuat oleh <strong>{{ student_name }}</strong>, NIM <strong>{{ student_nim }}</strong><br>
+      Tugas Cloud Computing, di-deploy di Vercel · <a class="admin" href="/admin">Kelola toko</a>
+    </small>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"><span class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><span id="toastText"></span></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="check"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#2f7a43" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>
+    <h3 id="modalTitle">Pesanan tersimpan!</h3>
+    <p id="modalText">Membuka WhatsApp untuk mengirim rincian pesanan...</p>
+    <a class="btn" id="waLink" href="#" target="_blank" rel="noopener">Buka WhatsApp</a>
+    <button class="close" id="modalClose" type="button">Tutup</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var MENU = {{ menu_data|tojson }};
+  var byId = {}; MENU.forEach(function (m) { byId[m.id] = m; });
+  function rp(n) { return "Rp" + Number(n).toLocaleString("id-ID"); }
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- Navbar: bayangan saat scroll + menu HP ----------
+  var nav = $("nav"), links = $("navLinks"), toggle = $("menuToggle");
+  window.addEventListener("scroll", function () { nav.classList.toggle("scrolled", window.scrollY > 10); }, { passive: true });
+  toggle.addEventListener("click", function () {
+    var open = links.classList.toggle("open"); toggle.setAttribute("aria-expanded", open);
+  });
+  links.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function () { links.classList.remove("open"); }); });
+
+  // ---------- Animasi muncul saat di-scroll ----------
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+
+  // ---------- Filter kategori menu ----------
+  var filters = document.querySelectorAll(".filter");
+  filters.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      filters.forEach(function (b) { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
+      btn.classList.add("active"); btn.setAttribute("aria-selected", "true");
+      var f = btn.dataset.filter, shown = 0;
+      document.querySelectorAll("#menuGrid .card").forEach(function (card) {
+        var match = f === "all" || card.dataset.category === f;
+        card.classList.toggle("hide", !match);
+        card.classList.remove("appear");
+        if (match) { shown++; void card.offsetWidth; card.classList.add("appear", "in"); }
+      });
+      $("menuCount").textContent = shown;
+    });
+  });
+
+  // ---------- Keranjang ----------
+  var cart = {};
+  try { cart = JSON.parse(localStorage.getItem("cart") || "{}") || {}; } catch (e) { cart = {}; }
+  Object.keys(cart).forEach(function (id) { if (!byId[id]) delete cart[id]; });  // buang menu yang sudah tidak ada
+
+  function save() { try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {} }
+  function totalQty() { return Object.keys(cart).reduce(function (s, id) { return s + cart[id]; }, 0); }
+
+  var toastTimer;
+  function toast(text) {
+    $("toastText").textContent = text; $("toast").classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { $("toast").classList.remove("show"); }, 2200);
+  }
+
+  function render() {
+    var list = $("cartList"), ids = Object.keys(cart), total = 0;
+    list.innerHTML = "";
+    ids.forEach(function (id) {
+      var m = byId[id], qty = cart[id], sub = m.price * qty; total += sub;
+      var li = document.createElement("li"); li.className = "cart-item";
+      li.innerHTML =
+        '<div class="info"><b></b><small></small></div>' +
+        '<div class="stepper"><button type="button" aria-label="Kurangi">−</button><span></span><button type="button" aria-label="Tambah">+</button></div>' +
+        '<button type="button" class="remove" aria-label="Hapus dari pesanan"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+      li.querySelector("b").textContent = m.name;
+      li.querySelector("small").textContent = rp(m.price) + " " + m.unit + " · " + rp(sub);
+      li.querySelector(".stepper span").textContent = qty;
+      var btns = li.querySelectorAll(".stepper button");
+      btns[0].onclick = function () { cart[id] = qty - 1; if (cart[id] < 1) delete cart[id]; update(); };
+      btns[1].onclick = function () { cart[id] = Math.min(qty + 1, 999); update(); };
+      li.querySelector(".remove").onclick = function () { delete cart[id]; update(); };
+      list.appendChild(li);
+    });
+    $("cartEmpty").style.display = ids.length ? "none" : "block";
+    $("cartTotal").textContent = rp(total);
+
+    var n = totalQty(), badge = $("navCount");
+    badge.textContent = n; badge.classList.toggle("show", n > 0);
+
+    document.querySelectorAll(".add-btn").forEach(function (b) {
+      var q = cart[b.dataset.id];
+      b.classList.toggle("added", !!q);
+      b.textContent = q ? "✓ " + q + " di pesanan" : "Tambah";
+    });
+    validate(false);
+  }
+  function update() { save(); render(); }
+
+  document.querySelectorAll(".add-btn").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var id = b.dataset.id; cart[id] = Math.min((cart[id] || 0) + 1, 999); update();
+      var badge = $("navCount"); badge.classList.remove("bump"); void badge.offsetWidth; badge.classList.add("bump");
+      toast(byId[id].name + " ditambahkan ke pesanan");
+    });
+  });
+
+  // ---------- Validasi form ----------
+  var fields = { name: $("oName"), phone: $("oPhone"), date: $("oDate"), address: $("oAddress") };
+  function problems() {
+    var p = [];
+    if (!totalQty()) p.push("pilih minimal satu menu");
+    if (!fields.name.value.trim()) p.push("nama pemesan");
+    if (!/^(\+62|62|0)8\d{7,12}$/.test(fields.phone.value.replace(/[^\d+]/g, ""))) p.push("nomor HP yang valid");
+    if (!fields.date.value || fields.date.value < fields.date.min) p.push("tanggal acara");
+    if (!fields.address.value.trim()) p.push("alamat antar");
+    return p;
+  }
+  function validate(markFields) {
+    var p = problems(), hint = $("hint");
+    $("sendBtn").disabled = p.length > 0;
+    hint.classList.remove("err");
+    hint.textContent = p.length ? "Lengkapi dulu: " + p.join(", ") + "." : "Semua siap. Tekan Kirim Pesanan.";
+    if (markFields) {
+      fields.name.classList.toggle("invalid", !fields.name.value.trim());
+      fields.address.classList.toggle("invalid", !fields.address.value.trim());
+    }
+  }
+  Object.keys(fields).forEach(function (k) {
+    fields[k].addEventListener("input", function () { fields[k].classList.remove("invalid"); validate(false); });
+  });
+
+  // ---------- Kirim pesanan ----------
+  var sendBtn = $("sendBtn");
+  sendBtn.addEventListener("click", function () {
+    if (problems().length) { validate(true); return; }
+    sendBtn.classList.add("loading"); sendBtn.disabled = true;
+    sendBtn.querySelector(".label").textContent = "Menyimpan pesanan...";
+    var body = {
+      name: fields.name.value, phone: fields.phone.value, event_date: fields.date.value,
+      address: fields.address.value, notes: $("oNotes").value,
+      items: Object.keys(cart).map(function (id) { return { product_id: Number(id), qty: cart[id] }; })
+    };
+    fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(typeof res.data.detail === "string" ? res.data.detail : "Data pesanan belum lengkap.");
+        $("modalTitle").textContent = "Pesanan #" + res.data.order_id + " tersimpan!";
+        $("modalText").textContent = "Total " + rp(res.data.total) + ". Kirim rinciannya lewat WhatsApp supaya pesanan segera kami konfirmasi.";
+        $("waLink").href = res.data.whatsapp_url;
+        $("modal").classList.add("open");
+        cart = {}; update();
+        $("orderForm").reset();
+        window.open(res.data.whatsapp_url, "_blank", "noopener");
+      })
+      .catch(function (err) {
+        var hint = $("hint"); hint.textContent = err.message || "Koneksi gagal, coba lagi."; hint.classList.add("err");
+      })
+      .finally(function () {
+        sendBtn.classList.remove("loading");
+        sendBtn.querySelector(".label").textContent = "Kirim Pesanan";
+        sendBtn.disabled = problems().length > 0;
+      });
+  });
+  $("modalClose").addEventListener("click", function () { $("modal").classList.remove("open"); });
+  $("modal").addEventListener("click", function (e) { if (e.target === $("modal")) $("modal").classList.remove("open"); });
+
+  render();
+})();
+</script>
+</body>
+</html>
