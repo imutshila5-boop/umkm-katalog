@@ -90,6 +90,21 @@
     .product .cat { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--maroon); }
     .new { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #fff; background: var(--green); padding: 2px 8px; border-radius: 999px; }
     .price { font-weight: 700; white-space: nowrap; background: var(--cream); padding: 6px 12px; border-radius: 10px; }
+    .product .side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .actions { display: flex; gap: 6px; }
+    .act { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+    .act:hover { transform: translateY(-1px); }
+    .act.edit { border: 1.5px solid var(--line); background: var(--white); color: var(--brown); }
+    .act.edit:hover { border-color: var(--maroon); color: var(--maroon); }
+    .act.del { border: 1.5px solid #f1caca; background: var(--white); color: #b33a3a; }
+    .act.del:hover { background: #b33a3a; border-color: #b33a3a; color: #fff; }
+    .del-form { margin: 0; }
+    .product.active { background: #fff6e8; border-radius: 14px; padding-left: 10px; padding-right: 10px; box-shadow: inset 3px 0 0 var(--mustard); }
+    .product.removing { animation: out .35s forwards; }
+    @keyframes out { to { opacity: 0; transform: translateX(30px); } }
+    .panel.editing { box-shadow: 0 0 0 3px var(--mustard-soft), var(--shadow); }
+    .cancel { margin-top: 10px; }
+    @media (max-width: 520px) { .product { flex-wrap: wrap; } .product .side { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; } }
     .empty-list { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 14px; }
 
     .orders { margin-top: 26px; }
@@ -130,25 +145,33 @@
   </div>
 
   <div class="grid">
-    <!-- ===== Form tambah produk ===== -->
-    <section class="panel" id="tambah">
+    <!-- ===== Form tambah / edit produk ===== -->
+    <section class="panel{% if edit_product %} editing{% endif %}" id="tambah">
+      {% if edit_product %}
+      <h2>Edit produk</h2>
+      <p class="hint">Sedang mengubah <b>{{ edit_product.name }}</b>. Perubahan langsung tampil di menu.</p>
+      {% else %}
       <h2>Tambah produk</h2>
       <p class="hint">Data disimpan ke database Postgres.</p>
+      {% endif %}
 
       {% if saved %}<div class="alert ok">Produk berhasil disimpan dan sudah tampil di menu.</div>{% endif %}
+      {% if updated %}<div class="alert ok">Perubahan produk berhasil disimpan.</div>{% endif %}
+      {% if deleted %}<div class="alert ok">Produk berhasil dihapus dari menu.</div>{% endif %}
       {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
 
-      <form method="post" action="/products" enctype="multipart/form-data" id="productForm">
-        <label class="drop" id="drop">
+      <form method="post" action="{% if edit_product %}/products/{{ edit_product.id }}/edit{% else %}/products{% endif %}" enctype="multipart/form-data" id="productForm">
+        <label class="drop{% if edit_product and edit_product.has_image %} has-file{% endif %}" id="drop">
           <input type="file" name="photo" id="photo" accept="image/jpeg,image/png,image/webp">
-          <img id="photoPreview" alt="Pratinjau foto produk">
+          <img id="photoPreview" alt="Pratinjau foto produk"{% if edit_product and edit_product.has_image %} src="/products/{{ edit_product.id }}/image?v={{ edit_product.v }}"{% endif %}>
           <span class="empty">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#9e3b2c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><br>
             <b>Klik untuk pilih foto</b><br>atau seret &amp; lepas di sini<br><span style="font-size:11px">JPG / PNG / WEBP (opsional)</span>
           </span>
           <button type="button" class="remove-photo" id="removePhoto" aria-label="Hapus foto">×</button>
         </label>
-        <p class="photo-info" id="photoInfo"></p>
+        <p class="photo-info" id="photoInfo">{% if edit_product and edit_product.has_image %}Foto saat ini. Pilih foto lain untuk mengganti.{% endif %}</p>
+        {% if edit_product %}<input type="hidden" name="remove_photo" id="removePhotoFlag" value="">{% endif %}
 
         <label class="lbl" for="name">Nama produk</label>
         <input id="name" name="name" maxlength="120" required placeholder="Contoh: Roti Sobek Cokelat" value="{{ form.name or '' }}">
@@ -175,7 +198,8 @@
         <label class="lbl" for="description">Deskripsi (opsional)</label>
         <textarea id="description" name="description" placeholder="Keterangan singkat produk">{{ form.description or '' }}</textarea>
 
-        <button type="submit" class="btn submit" id="submitBtn"><span class="spin"></span><span class="label">Simpan produk</span></button>
+        <button type="submit" class="btn submit" id="submitBtn"><span class="spin"></span><span class="label">{% if edit_product %}Simpan perubahan{% else %}Simpan produk{% endif %}</span></button>
+        {% if edit_product %}<a class="btn outline submit cancel" href="/admin">Batal edit</a>{% endif %}
       </form>
     </section>
 
@@ -189,14 +213,26 @@
         <p class="empty-list">Belum ada produk. Tambahkan produk pertama melalui formulir.</p>
       {% endif %}
       {% for p in products %}
-      <div class="product" style="animation-delay: {{ loop.index0 * 50 }}ms">
-              {% if p.has_image %}<img class="thumb" src="/products/{{ p.id }}/image" alt="{{ p.name }}" loading="lazy">{% else %}<div class="ph">{{ p.name[:1]|upper }}</div>{% endif %}
+      <div class="product{% if edit_product and edit_product.id == p.id %} active{% endif %}" style="animation-delay: {{ loop.index0 * 50 }}ms">
+              {% if p.has_image %}<img class="thumb" src="/products/{{ p.id }}/image?v={{ p.v }}" alt="{{ p.name }}" loading="lazy">{% else %}<div class="ph">{{ p.name[:1]|upper }}</div>{% endif %}
               <div class="info">
                 <span class="cat">{{ p.category }} · {{ p.unit }}</span>
                 <h3>{{ p.name }}{% if saved and loop.first %} <span class="new">Baru</span>{% endif %}</h3>
                 {% if p.description %}<p>{{ p.description }}</p>{% endif %}
               </div>
-              <div class="price">{{ p.price|rupiah }}</div>
+              <div class="side">
+                <div class="price">{{ p.price|rupiah }}</div>
+                <div class="actions">
+                  <a class="act edit" href="/admin?edit={{ p.id }}#tambah" aria-label="Edit {{ p.name }}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit
+                  </a>
+                  <form method="post" action="/products/{{ p.id }}/delete" class="del-form" data-name="{{ p.name }}">
+                    <button type="submit" class="act del" aria-label="Hapus {{ p.name }}">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>Hapus
+                    </button>
+                  </form>
+                </div>
+              </div>
       </div>
       {% endfor %}
     </section>
@@ -255,7 +291,12 @@
   var drop = $("drop"), photo = $("photo"), prev = $("photoPreview"), info = $("photoInfo");
   var ALLOWED = ["image/jpeg", "image/png", "image/webp"];
   function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; }
-  function clearPhoto() { photo.value = ""; drop.classList.remove("has-file"); prev.removeAttribute("src"); info.textContent = ""; }
+  var removeFlag = $("removePhotoFlag");
+  function clearPhoto() {
+    photo.value = ""; drop.classList.remove("has-file"); prev.removeAttribute("src");
+    info.textContent = removeFlag ? "Foto akan dihapus saat perubahan disimpan." : "";
+    if (removeFlag) removeFlag.value = "1";
+  }
   function compress(file) {
     return new Promise(function (resolve) {
       var img = new Image(), url = URL.createObjectURL(file);
@@ -281,6 +322,7 @@
       btn.disabled = false;
       var dt = new DataTransfer(); dt.items.add(small); photo.files = dt.files;
       prev.src = URL.createObjectURL(small); drop.classList.add("has-file");
+      if (removeFlag) removeFlag.value = "";
       info.textContent = small === file ? "Foto siap (" + kb(file.size) + ")" : "Foto dikompres " + kb(file.size) + " → " + kb(small.size) + " ✓";
       if (small.size > 2 * 1048576) info.textContent = "Foto masih lebih dari 2 MB, pilih foto lain.";
     });
@@ -291,7 +333,15 @@
   drop.addEventListener("drop", function (e) { handle(e.dataTransfer.files[0]); });
   $("removePhoto").addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); clearPhoto(); });
 
-  if (location.search.indexOf("saved=1") !== -1) history.replaceState(null, "", location.pathname);
+  // Konfirmasi sebelum menghapus produk
+  document.querySelectorAll(".del-form").forEach(function (f) {
+    f.addEventListener("submit", function (e) {
+      if (!confirm('Hapus "' + f.dataset.name + '" dari menu?')) { e.preventDefault(); return; }
+      f.closest(".product").classList.add("removing");
+    });
+  });
+
+  if (/(saved|updated|deleted)=1/.test(location.search)) history.replaceState(null, "", location.pathname);
 })();
 </script>
 </body>

@@ -88,73 +88,47 @@ git push
 
 ## Langkah 5 — Preview deployment dari branch terpisah
 
-Perubahan: menambahkan **tombol Hapus** di setiap produk pada halaman `/admin`.
+Perubahan: menambahkan tombol **Edit** dan **Hapus** di setiap produk pada halaman `/admin`
+(supaya produk yang salah input bisa diperbaiki atau dihapus).
 
-1. Buat branch baru:
+File yang berubah (sudah ada di zip terbaru):
+- `app/db.py` — fungsi `update_product()` dan `delete_product()`, kolom `updated_at`
+- `app/main.py` — route `POST /products/{id}/edit` dan `POST /products/{id}/delete`, mode edit di `/admin?edit=<id>`
+- `app/templates/admin.html` — tombol Edit & Hapus, form berubah jadi "Edit produk"
+- `app/templates/index.html` — URL foto diberi versi (`?v=`) supaya foto yang diganti langsung berubah
+
+1. Buat branch baru **dulu** (posisi di folder `umkm-katalog`):
 
 ```bash
-git checkout -b fitur-hapus-produk
+git checkout -b fitur-edit-hapus-produk
 ```
 
-2. **File `app/db.py`** — tambahkan fungsi ini di **paling bawah** file:
+2. **Timpa** 4 file di atas (dan boleh juga `README.md`, `PANDUAN-TUGAS.md`) dengan file dari zip terbaru.
 
-```python
-
-
-def delete_product(product_id: int) -> None:
-    init_db()
-    with get_connection() as conn:
-        conn.execute("DELETE FROM products WHERE id = %s", (product_id,))
-```
-
-3. **File `app/main.py`** — tambahkan route ini di **paling bawah** file:
-
-```python
-
-
-@app.post("/products/{product_id}/delete")
-def delete_product(product_id: int):
-    db.delete_product(product_id)
-    return RedirectResponse("/admin", status_code=303)
-```
-
-4. **File `app/templates/admin.html`** — cari baris ini (sekitar baris 199):
-
-```html
-              <div class="price">{{ p.price|rupiah }}</div>
-```
-
-   Biarkan baris itu, lalu **tambahkan 3 baris ini tepat di bawahnya**:
-
-```html
-              <form method="post" action="/products/{{ p.id }}/delete" onsubmit="return confirm('Hapus produk ini?')">
-                <button type="submit" style="border:1px solid #f1caca;background:#fff;color:#b33a3a;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">Hapus</button>
-              </form>
-```
-
-5. Push branch-nya (bukan ke main):
+3. Push branch-nya (bukan ke main):
 
 ```bash
 git add .
-git commit -m "Tambah fitur hapus produk"
-git push -u origin fitur-hapus-produk
+git commit -m "Tambah fitur edit dan hapus produk"
+git push -u origin fitur-edit-hapus-produk
 ```
 
-6. Di Vercel → tab **Deployments**, muncul deployment baru berlabel **Preview** dengan branch `fitur-hapus-produk` dan **URL sendiri** (beda dari URL produksi).
-   Buka URL preview itu + `/admin` → tombol **Hapus** sudah ada, sedangkan di `/admin` URL produksi **belum ada**.
+4. Di Vercel → **Deployments**, muncul deployment baru berlabel **Preview** dengan branch `fitur-edit-hapus-produk` dan **URL sendiri** (beda dari URL produksi).
+   Buka URL preview itu + `/admin` → tombol **Edit** dan **Hapus** sudah ada, sedangkan di `/admin` URL produksi **belum ada**.
+5. Coba di URL preview: klik **Edit** pada produk yang salah input → perbaiki → **Simpan perubahan**.
 
-📸 **Screenshot E** — daftar Deployments yang memperlihatkan deployment **Preview** (branch `fitur-hapus-produk`) dan **Production**.
-📸 **Screenshot F** — halaman `/admin` di **URL preview** dengan tombol Hapus.
+📸 **Screenshot E** — daftar Deployments yang memperlihatkan deployment **Preview** (branch `fitur-edit-hapus-produk`) dan **Production**.
+📸 **Screenshot F** — halaman `/admin` di **URL preview** dengan tombol Edit & Hapus (alamat URL preview terlihat).
 
-> Catatan: kalau integrasi database membuat **database branch terpisah untuk Preview**, daftar produk di URL preview bisa kosong. Itu wajar (database preview terpisah dari produksi). Tambahkan 1–2 produk di preview untuk mencoba tombol Hapus.
+> Catatan: environment variable Supabase berlaku untuk **Production and Preview**, jadi URL preview memakai database yang sama — produk yang ada di produksi juga terlihat di preview.
 
 ## Langkah 6 — Gabungkan ke main (produksi)
 
 1. Buka repo di GitHub → muncul tombol kuning **Compare & pull request** → klik.
-2. Judul: `Tambah fitur hapus produk` → **Create pull request**.
+2. Judul: `Tambah fitur edit dan hapus produk` → **Create pull request**.
    (Di halaman PR, bot Vercel menampilkan link preview — bagus untuk screenshot tambahan.)
 3. Klik **Merge pull request** → **Confirm merge**.
-4. Vercel otomatis deploy ulang **Production**. Setelah Ready, buka `/admin` di URL produksi → tombol Hapus sudah muncul, dan **produk serta pesanan lama masih ada** (data tetap ada setelah deploy ulang ✔ rubrik Database skor 4).
+4. Vercel otomatis deploy ulang **Production**. Setelah Ready, buka `/admin` di URL produksi → tombol Edit & Hapus sudah muncul, dan **produk serta pesanan lama masih ada** (data tetap ada setelah deploy ulang ✔ rubrik Database skor 4).
 5. Kembali ke laptop:
 
 ```bash
@@ -168,7 +142,7 @@ git pull
 ## Yang dikumpulkan ke LMS Mentari
 
 1. **URL produksi**: `https://roti-kue-shila.vercel.app`
-   **URL preview**: salin dari deployment Preview branch `fitur-hapus-produk` (Deployments → klik deployment Preview → Domains)
+   **URL preview**: salin dari deployment Preview branch `fitur-edit-hapus-produk` (Deployments → klik deployment Preview → Domains)
 2. **Repository GitHub**: `https://github.com/imutshila5-boop/umkm-katalog`
 3. **Laporan PDF** 3–5 halaman: `CC-Vercel-241011700108-Shila Rahmah.pdf`
 

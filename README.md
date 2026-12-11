@@ -22,7 +22,7 @@ Pelanggan memilih menu, mengisi form pemesanan, lalu pesanan **disimpan ke datab
 | Halaman | Isi |
 |---|---|
 | `/` | Landing page toko: Beranda, **Menu** (dari database, filter kategori, tombol Tambah), **Form Pemesanan** (data pemesan + ringkasan & total), Cara Pesan, Keunggulan, Tentang, Kontak |
-| `/admin` | Kelola toko: **form tambah produk** (foto, kategori, satuan, harga, deskripsi), **daftar produk**, **pesanan masuk** |
+| `/admin` | Kelola toko: **form tambah produk** (foto, kategori, satuan, harga, deskripsi), **daftar produk** dengan tombol **Edit** & **Hapus**, **pesanan masuk** |
 | `/health` | Status aplikasi **dan** koneksi database (JSON) |
 
 ## Struktur
@@ -51,13 +51,15 @@ Vercel mendeteksi FastAPI otomatis dari `app/main.py` (instance bernama `app`), 
 | POST | `/api/orders` | Simpan pesanan, balas `order_id`, `total`, dan `whatsapp_url` |
 | GET | `/admin` | Halaman kelola produk & pesanan |
 | POST | `/products` | Simpan produk baru (nama, kategori, satuan, harga, deskripsi, foto opsional) |
+| POST | `/products/{id}/edit` | Ubah produk (foto bisa diganti atau dihapus) |
+| POST | `/products/{id}/delete` | Hapus produk (pesanan lama tetap tersimpan) |
 | GET | `/products/{id}/image` | Foto produk dari database |
 | GET | `/api/products` | Daftar produk (JSON) |
 | GET | `/health` | `200` + `"database": "connected"` bila sehat, `503` bila database gagal |
 
 ## Database
 
-- **`products`**: `id, name, category, unit, price, description, image (BYTEA), image_type, created_at`
+- **`products`**: `id, name, category, unit, price, description, image (BYTEA), image_type, created_at, updated_at`
 - **`orders`**: `id, customer_name, phone, event_date, address, notes, items (JSONB), total, created_at`
 
 Tabel dibuat otomatis saat aplikasi pertama kali mengakses database (`CREATE TABLE IF NOT EXISTS`),
